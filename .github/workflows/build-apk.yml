@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,7 +26,19 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Wgraj APK
+      - name: Wydaj APK w zakladce Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          cp app/build/outputs/apk/debug/app-debug.apk CzasPracy.apk
+          gh release create "$TAG" CzasPracy.apk \
+            --title "Czas Pracy $TAG" \
+            --notes "Automatyczny build z commita ${GITHUB_SHA::7}" \
+            --target "$GITHUB_SHA"
+
+      - name: Wgraj APK jako artefakt (dodatkowo)
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: CzasPracy-apk
