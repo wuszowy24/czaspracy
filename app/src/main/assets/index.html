@@ -17,8 +17,10 @@
 body.over{--acc:#5aa9f0;--acc2:#a9d4fa}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;min-height:100%;background:var(--page);color:var(--ink);
+html,body{margin:0;min-height:100%;color:var(--ink);
   font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html{background:var(--page)}
+body{background:transparent}
 button,input{font:inherit;color:inherit}
 h1,h2,.serif{font-family:Georgia,"Noto Serif","Times New Roman",serif}
 
@@ -55,7 +57,7 @@ body[data-bg=photo] .bg-dim{display:block}
 .head h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
 .head .right{display:flex;align-items:baseline;gap:14px}
 .head .date{color:var(--mut);font-size:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card{background:rgba(36,31,25,.82);border:1px solid var(--line);border-radius:12px;padding:18px}
 .label{font-size:14px;color:var(--mut);font-weight:500}
 .card h2{margin:0 0 12px;font-size:18px;font-weight:700}
 
@@ -196,7 +198,10 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
 .ringwrap .ringsub{margin-top:6px}
 .chip.t1{color:#e8b070}.chip.t2{color:#f2a03d}.chip.t3{color:#ff8a3d;text-shadow:0 0 10px rgba(255,120,40,.6)}.chip.t4{color:#ff6a3a;text-shadow:0 0 14px rgba(255,80,30,.9)}.chip.t5{color:#bfe4ff;text-shadow:0 0 14px rgba(110,180,255,.9)}
 .chip.t4,.chip.t5{animation:chipf .9s ease-in-out infinite alternate}
-@keyframes chipf{from{opacity:.75}to{opacity:1}}</style>
+@keyframes chipf{from{opacity:.75}to{opacity:1}}.field input[type=number].mon{width:100%}
+.sheet textarea{width:100%;min-height:120px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:10px;font:12px/1.4 monospace;resize:vertical}
+.earn{margin:6px 0 0;text-align:center;color:var(--acc2);font-weight:700}
+</style>
 </head>
 <body data-bg="ember">
 <div id="bg" aria-hidden="true">
@@ -234,6 +239,7 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
         </div>
       </div>
       <p class="status" id="status"></p>
+      <p class="earn" id="earnNow" hidden></p>
       <div class="proginfo" id="progInfo" hidden><span id="pL"></span><span id="pR"></span></div>
       <button class="btn go" id="mainBtn" type="button"><span class="b1">Zaczynam pracę</span><span class="b2">pokaż kod tabletowi</span></button>
       <div class="center"><button class="linkbtn" id="editStart" type="button" hidden>Zmień godzinę startu</button></div>
@@ -279,8 +285,10 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
           <div><dt id="sNormL">Norma do dziś</dt><dd id="sNorm">0:00</dd></div>
           <div><dt>Norma całego miesiąca</dt><dd id="sNormAll">0:00</dd></div>
           <div><dt>Do normy miesiąca</dt><dd id="sRem">0:00</dd></div>
+          <div id="rowEarn" hidden><dt>Zarobek (szacunek)</dt><dd id="sEarn"></dd></div>
+          <div id="rowEarnOt" hidden><dt>w tym nadgodziny</dt><dd id="sEarnOt"></dd></div>
         </dl>
-        <div class="setrow"><button class="linkbtn" id="settingsBtn" type="button"></button></div>
+        <div class="setrow"><button class="linkbtn" id="settingsBtn" type="button"></button> <button class="linkbtn" id="dataBtn" type="button">Kopia i eksport</button></div>
       </div>
 
       <div class="tablewrap">
@@ -307,6 +315,8 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     <label class="field" id="wTo"><span class="label">Urlop do (włącznie)</span><input type="date" id="fTo"></label>
     <p class="info" id="dInfo" hidden></p>
     <label class="field" id="wNorm"><span class="label">Godziny w dniu pracy (norma i dzień urlopu)</span><input type="number" id="fNorm" min="1" max="24" step="0.5" inputmode="decimal"></label>
+    <label class="field" id="wRate"><span class="label">Stawka za godzinę, zł (0 = nie licz zarobku)</span><input type="number" id="fRate" min="0" max="100000" step="0.01" inputmode="decimal"></label>
+    <label class="field" id="wOt"><span class="label">Mnożnik za nadgodziny (1,5 = 150%)</span><input type="number" id="fOt" min="1" max="5" step="0.1" inputmode="decimal"></label>
     <label class="check" id="wHol"><input type="checkbox" id="fHol"><span>Święta ustawowe są dniami wolnymi (nie wchodzą do normy)</span></label>
     <div class="msg" id="dMsg"></div>
     <div class="row2">
@@ -314,6 +324,20 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
       <button class="btn ghost" id="dDelete" type="button" hidden>Usuń</button>
       <button class="btn ghost" id="dCancel" type="button">Anuluj</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="dataSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Kopia i eksport">
+    <h2>Kopia i eksport</h2>
+    <p>Kopia zawiera wpisy, urlopy i ustawienia (bez kodu QR i tła). Zapisz ją gdzieś bezpiecznie, a po reinstalacji wklej tu i wczytaj.</p>
+    <textarea id="dataTxt" spellcheck="false" placeholder="Tu pojawi się kopia albo eksport. Wklej tu kopię, żeby ją wczytać."></textarea>
+    <div class="msg" id="dataMsg"></div>
+    <button class="btn ghost" id="dataJson" type="button">Przygotuj kopię zapasową</button>
+    <button class="btn ghost" id="dataCsv" type="button">Przygotuj CSV wybranego miesiąca</button>
+    <button class="btn go" id="dataShare" type="button">Udostępnij lub zapisz</button>
+    <button class="btn ghost" id="dataImport" type="button">Wczytaj kopię z pola powyżej</button>
+    <button class="btn ghost" id="dataClose" type="button">Zamknij</button>
   </div>
 </div>
 
@@ -351,7 +375,7 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
   /* ---------- dane ---------- */
   var state = load();
   function load() {
-    var out = { active: null, entries: [], vacations: [], norm: 8, holidays: true };
+    var out = { active: null, entries: [], vacations: [], norm: 8, holidays: true, rate: 0, ot: 1.5 };
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
       if (s && Array.isArray(s.entries)) {
@@ -360,6 +384,8 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
         if (Array.isArray(s.vacations)) out.vacations = s.vacations;
         if (s.norm >= 1 && s.norm <= 24) out.norm = s.norm;
         if (typeof s.holidays === 'boolean') out.holidays = s.holidays;
+        if (s.rate >= 0 && s.rate <= 100000) out.rate = s.rate;
+        if (s.ot >= 1 && s.ot <= 5) out.ot = s.ot;
       }
     } catch (e) {}
     return out;
@@ -513,6 +539,7 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     $('#settingsBtn').textContent = 'Norma: ' + String(state.norm).replace('.', ',') + ' h na dzień roboczy · zmień';
     renderRows();
     tick();
+    if (window.Android && Android.syncWidget) { try { Android.syncWidget(a ? a.start : 0, hoursMs()); } catch (e) {} }
   }
 
   function cell(text, cls) {
@@ -607,6 +634,14 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     return (ms < 0 ? '−' : '+') + t;
   }
 
+  function money(n) { return n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+  /* zarobek: godziny do normy miesiąca po stawce, nadwyżka po stawce razy mnożnik; urlop liczy się jak praca */
+  function earnMonth(s) {
+    var total = s.worked + s.vacAll, base = Math.min(total, s.normAll), ot = Math.max(0, total - s.normAll);
+    var h = 36e5, otPay = ot / h * state.rate * state.ot;
+    return { total: base / h * state.rate + otPay, otPay: otPay, otMs: ot };
+  }
+
   function updateSummary() {
     var s = stats(view.y, view.m), now = new Date();
     var curS = (view.y === now.getFullYear() && view.m === now.getMonth()) ? s : stats(now.getFullYear(), now.getMonth());
@@ -617,6 +652,9 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     $('#sNormL').textContent = s.past ? 'Norma miesiąca' : 'Norma do dziś';
     $('#sNorm').textContent = fmtHM(s.normTo);
     $('#sNormAll').textContent = fmtHM(s.normAll);
+    var e = earnMonth(s);
+    $('#rowEarn').hidden = $('#rowEarnOt').hidden = !state.rate;
+    if (state.rate) { $('#sEarn').textContent = money(e.total); $('#sEarnOt').textContent = e.otMs > 0 ? money(e.otPay) + ' (' + fmtHM(e.otMs) + ')' : 'brak'; }
     $('#sRem').textContent = s.remaining > 0 ? 'brakuje ' + fmtHM(s.remaining)
       : s.remaining < 0 ? 'ponad normę: ' + fmtHM(-s.remaining) : 'norma wyrobiona';
 
@@ -647,6 +685,8 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
       hero.className = 'card hero ' + (white ? 'white' : 'hot');
       chip.textContent = names[tier]; chip.className = 'chip t' + Math.max(1, tier === 5 ? 5 : tier);
       pinfo.hidden = false;
+      var en = $('#earnNow'); en.hidden = !state.rate;
+      if (state.rate) en.textContent = 'Ta zmiana: ok. ' + money((Math.min(el, nm) + Math.max(0, el - nm) * state.ot) / 36e5 * state.rate);
       arc.style.strokeDashoffset = String(540.4 * (1 - Math.min(1, fr)));
       document.body.style.setProperty('--heat', String(Math.min(1, heat / 1.9)));
       $('#ringSub').textContent = Math.round(fr * 100) + '% normy';
@@ -658,7 +698,7 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     } else {
       hero.className = 'card hero';
       $('#chip').textContent = 'Zgaszone';
-      pinfo.hidden = true; arc.style.strokeDashoffset = '540.4'; chip.className = 'chip';
+      $('#earnNow').hidden = true; pinfo.hidden = true; arc.style.strokeDashoffset = '540.4'; chip.className = 'chip';
       $('#ringSub').textContent = 'norma ' + String(state.norm).replace('.', ',') + ' h';
       Fire.setHeat(0, false);
       Embers.setHeat(0, false);
@@ -700,11 +740,11 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     $('#wTo').hidden = !c.from;
     $('#dInfo').hidden = !c.from;
     $('#wNorm').hidden = !c.settings;
-    $('#wHol').hidden = !c.settings;
+    $('#wHol').hidden = !c.settings; $('#wRate').hidden = !c.settings; $('#wOt').hidden = !c.settings;
     if (c.start) $('#fStart').value = toLocal(c.start);
     if (c.end) $('#fEnd').value = toLocal(c.end);
     if (c.from) { $('#fFrom').value = c.from; $('#fTo').value = c.to; vacPreview(); }
-    if (c.settings) { $('#fNorm').value = state.norm; $('#fHol').checked = state.holidays; }
+    if (c.settings) { $('#fNorm').value = state.norm; $('#fHol').checked = state.holidays; $('#fRate').value = state.rate || ''; $('#fOt').value = state.ot; }
     var sv = $('#dSave');
     sv.textContent = c.saveLabel || 'Zapisz';
     sv.className = 'btn ' + (c.saveClass || 'go');
@@ -731,6 +771,10 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
       v.norm = parseFloat(String($('#fNorm').value).replace(',', '.'));
       v.hol = $('#fHol').checked;
       if (!(v.norm >= 1 && v.norm <= 24)) bad = 'Podaj liczbę godzin od 1 do 24.';
+      v.rate = parseFloat(String($('#fRate').value || '0').replace(',', '.'));
+      v.ot = parseFloat(String($('#fOt').value || '1.5').replace(',', '.'));
+      if (!(v.rate >= 0 && v.rate <= 100000)) bad = 'Podaj stawkę od 0 do 100000 zł.';
+      else if (!(v.ot >= 1 && v.ot <= 5)) bad = 'Mnożnik nadgodzin: od 1 do 5.';
     }
     if (bad) { $('#dMsg').textContent = bad; return; }
     var err = cfg.onSave(v);
@@ -870,12 +914,14 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
   }
   $('#settingsBtn').addEventListener('click', function () {
     openDialog({
-      title: 'Norma czasu pracy',
-      text: 'Od tego zależą nadgodziny, braki i wartość dnia urlopu.',
+      title: 'Norma i stawka',
+      text: 'Od normy zależą nadgodziny, braki i wartość dnia urlopu. Stawka służy do szacowania zarobku.',
       settings: true,
       onSave: function (v) {
         state.norm = v.norm;
         state.holidays = v.hol;
+        state.rate = v.rate;
+        state.ot = v.ot;
       }
     });
   });
@@ -892,6 +938,7 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
   function getQr() { try { return localStorage.getItem(QRKEY); } catch (e) { return null; } }
   function renderQr() {
     var url = getQr(), box = $('#qrBox');
+    if (window.Android && Android.saveQr) { try { Android.saveQr(url || ''); } catch (e) {} }
     box.textContent = '';
     if (url) {
       var img = document.createElement('img');
@@ -1191,6 +1238,59 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
   });
   function buzz() { try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} }
 
+  /* ---------- kopia i eksport ---------- */
+  var importArmed = false;
+  function dataMsg(t) { $('#dataMsg').textContent = t; }
+  function csvOfView() {
+    var rows = [['Data', 'Start', 'Koniec', 'Godziny', 'Typ']];
+    var dec = function (ms) { return (ms / 36e5).toFixed(2).replace('.', ','); };
+    var items = [];
+    state.entries.forEach(function (e) { if (inMonth(e.start, view.y, view.m)) items.push([e.start, [ymd(new Date(e.start)), fmtTime(e.start), fmtTime(e.end), dec(e.end - e.start), 'praca']]); });
+    var vs = vacationSet();
+    Object.keys(vs).forEach(function (k) { var d = parseYmd(k); if (d.getFullYear() === view.y && d.getMonth() === view.m) items.push([d.getTime(), [k, '', '', dec(hoursMs()), 'urlop']]); });
+    items.sort(function (a, b) { return a[0] - b[0]; });
+    items.forEach(function (it) { rows.push(it[1]); });
+    var s = stats(view.y, view.m);
+    rows.push([]);
+    rows.push(['Przepracowano', '', '', dec(s.worked), '']);
+    rows.push(['Urlop', '', '', dec(s.vacAll), '']);
+    rows.push(['Norma miesiąca', '', '', dec(s.normAll), '']);
+    if (state.rate) rows.push(['Zarobek (szacunek, zł)', '', '', earnMonth(s).total.toFixed(2).replace('.', ','), '']);
+    return rows.map(function (r) { return r.join(';'); }).join('\r\n');
+  }
+  $('#dataBtn').addEventListener('click', function () { importArmed = false; $('#dataImport').textContent = 'Wczytaj kopię z pola powyżej'; dataMsg(''); $('#dataSheet').hidden = false; });
+  $('#dataClose').addEventListener('click', function () { $('#dataSheet').hidden = true; });
+  $('#dataSheet').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+  $('#dataJson').addEventListener('click', function () {
+    $('#dataTxt').value = JSON.stringify({ app: 'czas-pracy', ver: 1, data: state });
+    dataMsg('Kopia gotowa. Użyj „Udostępnij lub zapisz".');
+  });
+  $('#dataCsv').addEventListener('click', function () {
+    $('#dataTxt').value = csvOfView();
+    dataMsg('CSV za ' + MONTHS[view.m] + ' ' + view.y + ' gotowy. Rozdzielany średnikiem, otworzy się w Excelu.');
+  });
+  $('#dataShare').addEventListener('click', function () {
+    var txt = $('#dataTxt').value;
+    if (!txt) { dataMsg('Najpierw przygotuj kopię albo CSV.'); return; }
+    var title = txt.indexOf('{"app"') === 0 ? 'Czas pracy, kopia zapasowa' : 'Czas pracy, eksport';
+    if (window.Android && Android.share) { Android.share(txt, title); return; }
+    var ta = $('#dataTxt'); ta.select();
+    try { document.execCommand('copy'); dataMsg('Skopiowano do schowka.'); } catch (e) { dataMsg('Zaznacz tekst i skopiuj ręcznie.'); }
+  });
+  $('#dataImport').addEventListener('click', function () {
+    var obj;
+    try { obj = JSON.parse($('#dataTxt').value); } catch (e) { obj = null; }
+    var d = obj && obj.app === 'czas-pracy' && obj.data;
+    if (!d || !Array.isArray(d.entries)) { dataMsg('To nie wygląda na kopię z tej aplikacji.'); importArmed = false; return; }
+    if (!importArmed) { importArmed = true; this.textContent = 'Na pewno? Zastąpi obecne dane. Dotknij jeszcze raz'; dataMsg('Wpisów w kopii: ' + d.entries.length + '. Obecne dane zostaną nadpisane.'); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { dataMsg('Nie udało się zapisać.'); return; }
+    state = load();
+    importArmed = false; this.textContent = 'Wczytaj kopię z pola powyżej';
+    $('#dataSheet').hidden = true;
+    renderAll();
+    toast('Kopia wczytana');
+  });
+
   /* ---------- pomocnicze ---------- */
   var toastTimer = null;
   function toast(msg) {
@@ -1200,8 +1300,13 @@ body.over .ring .arc{stroke:#7cc0ff;filter:drop-shadow(0 0 12px rgba(110,180,255
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, 2500);
   }
+  /* dotknięcie widgetu na ekranie głównym: pokazuje kod QR tak samo jak główny przycisk */
+  window.widgetQr = function () {
+    if ($('#qrFull').hidden && $('#modal').hidden) $('#mainBtn').click();
+  };
   window.handleBack = function () {
     if (!$('#qrFull').hidden) { closeQrFull(); return true; }
+    if (!$('#dataSheet').hidden) { $('#dataSheet').hidden = true; return true; }
     if (!$('#bgSheet').hidden) { $('#bgSheet').hidden = true; return true; }
     if (!$('#modal').hidden) { closeDialog(); return true; }
     return false;

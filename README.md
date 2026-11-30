@@ -10,7 +10,9 @@ Aplikacja na Androida do liczenia czasu pracy:
 - **tabela godzin**: dzień, start, koniec, czas oraz podsumowanie dnia, tygodnia i miesiąca (strzałkami przełączasz miesiące),
 - **urlop**: przycisk „Dodaj urlop" przyjmuje datę od-do. Każdy dzień roboczy urlopu liczy się jako pełna norma (domyślnie 8 godzin), a weekendy i polskie święta są pomijane,
 - **nadgodziny i braki**: bilans miesiąca to przepracowane godziny plus urlop minus norma. Norma to dni robocze razy 8 godzin, bez świąt. W bieżącym miesiącu liczy się do wczoraj, a dzisiejszy dzień dochodzi po zakończeniu pracy. Pokazuje też, ile brakuje do normy całego miesiąca,
-- normę dzienną i to, czy święta są wolne, zmienisz przyciskiem „zmień" przy normie,
+- normę dzienną, święta, **stawkę godzinową** i mnożnik nadgodzin (np. 1,5 = 150%) zmienisz przyciskiem „zmień" przy normie. Przy ustawionej stawce aplikacja pokazuje szacowany zarobek miesiąca (godziny do normy po stawce, nadwyżka po stawce razy mnożnik, urlop liczy się jak praca) oraz zarobek z trwającej zmiany,
+- **kopia i eksport**: przycisk „Kopia i eksport" robi kopię zapasową (wpisy, urlopy, ustawienia) albo CSV wybranego miesiąca do Excela. Przez „Udostępnij lub zapisz" wyślesz je na Dysk, mailem lub do notatek. Kopię wczytasz, wklejając ją z powrotem w tym samym oknie,
+- **widget na ekran główny**: przytrzymaj puste miejsce na ekranie głównym, wybierz Widżety, a potem Czas Pracy. Widget pokazuje Twój kod QR, żywy licznik czasu pracy, status (Tli się, W ogniu, Biały żar itd.) i animowany płomień, gdy pracujesz. Dotknięcie widgetu otwiera aplikację z kodem QR, tak jak główny przycisk. Widget odświeża dane przy każdej zmianie w aplikacji, więc po zainstalowaniu otwórz aplikację raz,
 - dotknięcie wiersza pozwala poprawić godziny lub urlop albo je usunąć, a przycisk „Dodaj wpis ręcznie" uzupełnia zapomniany dzień.
 
 Dane zapisują się tylko w telefonie. Po odinstalowaniu aplikacji znikają.

@@ -19,6 +19,20 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
+    private boolean pendingQr;
+
+    private void showQrFromWidget() {
+        web.evaluateJavascript("window.widgetQr && window.widgetQr()", null);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra("qr", false)) {
+            showQrFromWidget();
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,7 +51,16 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
 
         web.addJavascriptInterface(new Bridge(), "Android");
-        web.setWebViewClient(new WebViewClient());
+        pendingQr = getIntent() != null && getIntent().getBooleanExtra("qr", false);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (pendingQr) {
+                    pendingQr = false;
+                    showQrFromWidget();
+                }
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -83,6 +106,45 @@ public class MainActivity extends Activity {
 
     /** Wywoływane ze strony: pełna jasność i niegasnący ekran, gdy pokazujesz kod QR. */
     private class Bridge {
+        /** Zapisuje stan pracy dla widgetu: chwila startu (0 gdy nie pracujesz) i norma dzienna w ms. */
+        @JavascriptInterface
+        public void syncWidget(final double startMs, final double normMs) {
+            getSharedPreferences(QrWidget.PREFS, MODE_PRIVATE).edit()
+                    .putLong("start", (long) startMs).putLong("norm", (long) normMs).apply();
+            QrWidget.updateAll(getApplicationContext());
+        }
+
+        /** Zapisuje obraz kodu QR dla widgetu (data URL) albo go usuwa, gdy pusty. */
+        @JavascriptInterface
+        public void saveQr(final String dataUrl) {
+            java.io.File f = new java.io.File(getFilesDir(), QrWidget.QR_FILE);
+            try {
+                if (dataUrl == null || dataUrl.isEmpty() || !dataUrl.contains(",")) {
+                    f.delete();
+                } else {
+                    byte[] bytes = android.util.Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), android.util.Base64.DEFAULT);
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                    out.write(bytes);
+                    out.close();
+                }
+            } catch (Exception ignored) { }
+            QrWidget.updateAll(getApplicationContext());
+        }
+
+        /** Udostępnia tekst (kopia zapasowa albo CSV): zapis do Dysku, notatek, wysyłka mailem itd. */
+        @JavascriptInterface
+        public void share(final String text, final String title) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Zapisz lub wyślij"));
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void qrMode(final boolean on) {
             runOnUiThread(() -> {
